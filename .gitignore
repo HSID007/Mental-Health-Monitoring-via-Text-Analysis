@@ -1,0 +1,10 @@
+node_modules/
+__pycache__/
+models/
+runs/
+outputs/
+.pytest_cache/
+*.joblib
+*.bin
+*.pt
+*.safetensors

@@ -1,0 +1,174 @@
+/* Main CSS for Mentalysis Patient Dashboard */
+:root {
+  /* Colors */
+  --bg-light: #FDFBF7;
+  --bg-dark: #1A1A24;
+  --primary-text-light: #2B2D42;
+  --primary-text-dark: #FDFBF7;
+  --accent-blue: #D0E8FF;
+  --accent-lavender: #E8E0F0;
+  --accent-mint: #D4F1E4;
+  --card-bg-light: rgba(253, 251, 247, 0.85);
+  --card-bg-dark: rgba(26, 26, 36, 0.75);
+  --border-light: rgba(43, 45, 66, 0.1);
+  --border-dark: rgba(253, 251, 247, 0.1);
+
+  /* Typography */
+  --font-logo: 'Poppins', sans-serif;
+  --font-body: 'Inter', sans-serif;
+
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-body);
+  background-color: var(--bg-light);
+  color: var(--primary-text-light);
+  transition: background-color 0.3s ease, color 0.3s ease;
+  overflow-x: hidden;
+}
+
+/* Dark Mode class mapping */
+body.dark {
+  background-color: var(--bg-dark);
+  color: var(--primary-text-dark);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-logo);
+  margin-top: 0;
+}
+
+/* Glassmorphism Cards */
+.glass-card {
+  background: var(--card-bg-light);
+  backdrop-filter: blur(40px);
+  -webkit-backdrop-filter: blur(40px);
+  border: 1px solid var(--border-light);
+  border-radius: 20px;
+  box-shadow: 0 8px 32px 0 rgba(43, 45, 66, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.3s, border 0.3s;
+}
+
+body.dark .glass-card {
+  background: var(--card-bg-dark);
+  border: 1px solid var(--border-dark);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+}
+
+.glass-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px 0 rgba(43, 45, 66, 0.08);
+}
+
+body.dark .glass-card:hover {
+  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* Gradients */
+.gradient-bg-primary {
+  background: linear-gradient(135deg, var(--accent-lavender) 0%, var(--accent-mint) 100%);
+}
+
+.gradient-bg-horizon {
+  background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-lavender) 100%);
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #2B2D42 0%, #667eea 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+body.dark .gradient-text {
+  background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-lavender) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Buttons */
+.pill-button {
+  border-radius: 9999px;
+  padding: 12px 28px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: var(--font-body);
+}
+
+.pill-button-primary {
+  background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-lavender) 100%);
+  color: #2B2D42;
+  box-shadow: 0 4px 15px rgba(208, 232, 255, 0.4);
+}
+
+.pill-button-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(208, 232, 255, 0.6);
+  opacity: 0.95;
+}
+
+.pill-button-secondary {
+  background: transparent;
+  border: 1px solid var(--border-light);
+  color: var(--primary-text-light);
+}
+
+body.dark .pill-button-secondary {
+  border: 1px solid var(--border-dark);
+  color: var(--primary-text-dark);
+}
+
+.pill-button-secondary:hover {
+  background: rgba(43, 45, 66, 0.05);
+}
+
+body.dark .pill-button-secondary:hover {
+  background: rgba(253, 251, 247, 0.05);
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(43, 45, 66, 0.15);
+  border-radius: 4px;
+}
+
+body.dark ::-webkit-scrollbar-thumb {
+  background: rgba(253, 251, 247, 0.15);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(43, 45, 66, 0.3);
+}
+
+/* Layout Utilities */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100vh;
+}
+
+@media (max-width: 1024px) {
+  .dashboard-grid {
+    grid-template-columns: 80px 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+}
