@@ -1,8 +1,10 @@
+from __future__ import annotations
 import re
 import random
-import pandas as pd
-from typing import Tuple, List, Union
-from sklearn.model_selection import train_test_split
+from typing import Tuple, List, Union, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 def clean_text(text: Union[str, float]) -> str:
     """
@@ -92,6 +94,8 @@ def split_dataset(
     Returns:
         Tuple of (train_df, val_df, test_df)
     """
+    from sklearn.model_selection import train_test_split
+
     # Ensure ratios sum to 1.0
     total = train_size + val_size + test_size
     train_ratio = train_size / total
@@ -189,6 +193,8 @@ def augment_dataframe(
             if new_text.strip() and new_text != original_text:
                 augmented_rows.append({text_col: new_text, target_col: label})
                 
+    import pandas as pd
+
     aug_df = pd.DataFrame(augmented_rows)
     aug_df = aug_df.drop_duplicates(subset=[text_col])
     return aug_df

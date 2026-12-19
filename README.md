@@ -94,6 +94,17 @@ To download the dataset (or generate synthetic data), train all three models, an
    - Multiclass ROC & PR curves (`outputs/roberta_roc.png`, etc.)
    - Metrics CSV comparisons (`outputs/model_comparison.csv`)
 
+3. **Multi-dataset hybrid model (CPU, ~10-20 min)**:
+   ```bash
+   python -m src.train_hybrid
+   ```
+   Merges `dataset/mental_health.csv` with the public Kaggle *Sentiment Analysis for Mental Health*
+   corpus (`dataset/external/combined_mental_health.csv`, ~50k posts; *Stress* mapped to Anxiety),
+   trains a word + character TF-IDF logistic regression on it, and blends its probabilities with the
+   fine-tuned RoBERTa model (blend weight tuned on a validation split). Test metrics are computed on a
+   held-out 15% of the original dataset that is removed from all training data. The API serves this
+   `hybrid` model by default (`MODEL_TYPE=roberta|tfidf|baseline` to override).
+
 ---
 
 ## 🖥️ Running the Streamlit Dashboard

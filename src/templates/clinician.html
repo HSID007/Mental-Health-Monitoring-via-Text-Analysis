@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mentalysis · Clinician Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f7fb; --surface: #fff; --border: #e5e9f2; --text: #0f172a; --muted: #64748b; --faint: #94a3b8;
+    --primary: #4f46e5; --primary-soft: #eef2ff; --side: #0b1120;
+    --normal: #16a34a; --anxiety: #d97706; --depression: #ea580c; --suicidal: #dc2626;
+    --normal-bg: #dcfce7; --anxiety-bg: #fef3c7; --depression-bg: #ffedd5; --suicidal-bg: #fee2e2;
+    --r: 14px; --shadow: 0 1px 2px rgba(15,23,42,.04), 0 6px 20px rgba(15,23,42,.05);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); font-size: 17px; line-height: 1.5; }
+  button { font-family: inherit; }
+  .app { display: grid; grid-template-columns: 272px 1fr; min-height: 100vh; }
+
+  /* Sidebar */
+  .side { background: var(--side); color: #cbd5e1; padding: 22px 16px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; }
+  .logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #6366f1, #14b8a6); display: grid; place-items: center; color: #fff; font-weight: 800; }
+  .brand b { color: #fff; font-size: 19px; display: block; }
+  .brand small { color: #64748b; font-size: 14px; }
+  .nav { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border: 0; background: transparent; color: #94a3b8; border-radius: 10px; cursor: pointer; font-size: 17px; font-weight: 500; text-align: left; }
+  .nav:hover { background: rgba(255,255,255,.05); color: #e2e8f0; }
+  .nav.active { background: rgba(99,102,241,.18); color: #fff; }
+  .nav svg { width: 20px; height: 20px; flex: none; }
+  .nav .count { margin-left: auto; background: var(--suicidal); color: #fff; font-size: 13px; font-weight: 700; padding: 1px 7px; border-radius: 99px; }
+  .side-foot { margin-top: auto; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); border-radius: 12px; padding: 14px; }
+  .side-foot label { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #64748b; display: block; margin-bottom: 6px; }
+  .side-foot select { width: 100%; background: #111a2e; color: #e2e8f0; border: 1px solid #1e293b; border-radius: 8px; padding: 8px; font-size: 16px; }
+  .status { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: #94a3b8; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,.2); }
+  .dot.ok { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.2); }
+
+  /* Main */
+  main { padding: 28px 36px 48px; max-width: 1320px; width: 100%; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+  .head h1, .brand b, .kpi .val, .card h3 { font-family: "Plus Jakarta Sans", Inter, "Segoe UI", sans-serif; }
+  .head h1 { margin: 0; font-size: 29px; letter-spacing: -.02em; }
+  .head p { margin: 4px 0 0; color: var(--muted); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 99px; font-size: 14px; font-weight: 600; background: var(--primary-soft); color: var(--primary); }
+  .panel { display: none; animation: fade .25s ease; }
+  .panel.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .grid { display: grid; gap: 16px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g32 { grid-template-columns: 3fr 2fr; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow); padding: 20px; }
+  .card h3 { margin: 0 0 14px; font-size: 18px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card h3 small { font-weight: 500; color: var(--muted); font-size: 14px; }
+  .kpi .label { color: var(--muted); font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .kpi .val { font-size: 36px; font-weight: 750; letter-spacing: -.03em; margin-top: 6px; }
+  .kpi .sub { font-size: 14px; color: var(--faint); }
+  .kpi { border-top: 3px solid var(--accent, var(--primary)); }
+
+  .bar-row { display: grid; grid-template-columns: 116px 1fr 62px; align-items: center; gap: 10px; margin: 9px 0; font-size: 16px; }
+  .bar { height: 9px; background: #f1f5f9; border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 99px; transition: width .6s ease; }
+  .bar-row .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; font-size: 14px; font-weight: 650; white-space: nowrap; }
+  .b-Normal { background: var(--normal-bg); color: #166534; } .b-Anxiety { background: var(--anxiety-bg); color: #92400e; }
+  .b-Depression { background: var(--depression-bg); color: #9a3412; } .b-Suicidal { background: var(--suicidal-bg); color: #991b1b; }
+
+  .alert-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .alert-item:last-child { border-bottom: 0; }
+  .alert-item .score { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-weight: 750; flex: none; }
+  .alert-item p { margin: 2px 0 0; color: var(--muted); font-size: 16px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .empty { color: var(--faint); text-align: center; padding: 28px 10px; }
+
+  textarea { width: 100%; min-height: 150px; resize: vertical; border: 1px solid var(--border); border-radius: 12px; padding: 14px; font: inherit; font-size: 18px; color: var(--text); background: #fbfcfe; }
+  textarea:focus, input:focus, select:focus { outline: 2px solid rgba(79,70,229,.35); border-color: var(--primary); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 10px; padding: 10px 18px; font-weight: 650; font-size: 17px; cursor: pointer; background: var(--primary); color: #fff; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .btn.ghost { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .chip { border: 1px solid var(--border); background: #fff; border-radius: 99px; padding: 5px 12px; font-size: 14px; cursor: pointer; color: var(--muted); }
+  .chip:hover { border-color: var(--primary); color: var(--primary); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  .result-top { display: flex; align-items: center; gap: 18px; }
+  .gauge { position: relative; width: 140px; height: 140px; flex: none; }
+  .gauge .c { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .gauge .c b { font-size: 34px; display: block; line-height: 1; }
+  .gauge .c small { color: var(--muted); font-size: 13px; }
+  .rec { background: #f8fafc; border-left: 3px solid var(--primary); padding: 12px 14px; border-radius: 8px; color: #334155; font-size: 16px; }
+  .crisis { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 10px; padding: 12px 14px; font-weight: 600; margin-top: 12px; }
+  .hl { line-height: 2; font-size: 18px; }
+  .hl span { padding: 2px 3px; border-radius: 4px; }
+  .legend { display: flex; gap: 14px; font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; padding: 10px 12px; border-bottom: 1px solid var(--border); background: #fafbfd; position: sticky; top: 0; }
+  td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+  tr:hover td { background: #fafbff; }
+  .tbl-wrap { max-height: 560px; overflow: auto; border: 1px solid var(--border); border-radius: 12px; }
+  .txt { max-width: 520px; color: #334155; }
+  .filters { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .filters input, .filters select { border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; font: inherit; background: #fff; }
+  .filters input { flex: 1; min-width: 220px; }
+  .best td { background: #f0fdf4 !important; font-weight: 650; }
+  .drop { border: 2px dashed #c7d2fe; border-radius: 14px; padding: 28px; text-align: center; background: #f8f9ff; color: var(--muted); }
+  .imgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .imgs figure { margin: 0; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+  .imgs img { width: 100%; display: block; border-radius: 8px; }
+  .imgs figcaption { font-size: 14px; color: var(--muted); text-align: center; margin-top: 6px; }
+  .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 22px; right: 22px; background: #0f172a; color: #fff; padding: 12px 16px; border-radius: 10px; font-size: 16px; opacity: 0; transform: translateY(10px); transition: .25s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: none; }
+
+  @media (max-width: 1100px) { .g4 { grid-template-columns: repeat(2, 1fr); } .g32, .g2 { grid-template-columns: 1fr; } .imgs { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 760px) { .app { grid-template-columns: 1fr; } .side { position: static; height: auto; } main { padding: 20px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">M</div><div><b>Mentalysis</b><small>Clinician Screening</small></div></div>
+    <button class="nav active" data-tab="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Overview</button>
+    <button class="nav" data-tab="assess"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Assess Text</button>
+    <button class="nav" data-tab="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Patient Feed<span class="count" id="navAlerts" hidden>0</span></button>
+    <button class="nav" data-tab="batch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>Batch Screening</button>
+    <button class="nav" data-tab="models"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>Model Performance</button>
+    <div class="side-foot">
+      <label>Active model</label>
+      <select id="modelSelect">
+        <option value="hybrid">Hybrid · RoBERTa + TF-IDF</option>
+        <option value="roberta">RoBERTa-base</option>
+        <option value="tfidf">TF-IDF (multi-dataset)</option>
+        <option value="baseline">Baseline LR</option>
+      </select>
+      <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">Connecting…</span></div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- OVERVIEW -->
+    <section class="panel active" id="tab-overview">
+      <div class="head"><div><h1>Good to see you, Doctor</h1><p>Live screening summary across all patient check-ins.</p></div><button class="btn ghost" onclick="loadLogs()">↻ Refresh</button></div>
+      <div class="grid g4">
+        <div class="card kpi" style="--accent:#4f46e5"><div class="label">Check-ins</div><div class="val" id="kTotal">–</div><div class="sub" id="kPatients">–</div></div>
+        <div class="card kpi" style="--accent:#dc2626"><div class="label">Critical alerts</div><div class="val" id="kCritical">–</div><div class="sub">Suicidal-risk flags</div></div>
+        <div class="card kpi" style="--accent:#ea580c"><div class="label">High risk</div><div class="val" id="kHigh">–</div><div class="sub">Depression indicators</div></div>
+        <div class="card kpi" style="--accent:#14b8a6"><div class="label">Average risk</div><div class="val" id="kAvg">–</div><div class="sub">Scale 0 – 100</div></div>
+      </div>
+      <div class="grid g32" style="margin-top:16px">
+        <div class="card"><h3>Risk trend <small>last 30 check-ins</small></h3><div id="trend"></div></div>
+        <div class="card"><h3>Condition distribution</h3><div id="dist"></div></div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>Needs attention <small>critical &amp; high-risk entries</small></h3><div id="alerts"></div></div>
+    </section>
+
+    <!-- ASSESS -->
+    <section class="panel" id="tab-assess">
+      <div class="head"><div><h1>Assess a statement</h1><p>Classify free text, see why the model decided, and export a report.</p></div><span class="pill" id="latency">Ready</span></div>
+      <div class="grid g2">
+        <div class="card">
+          <h3>Patient text</h3>
+          <textarea id="inputText" placeholder="Paste a journal entry, message or session note…"></textarea>
+          <div class="chips">
+            <span class="chip" data-s="I had a lovely weekend hiking with friends and I feel refreshed and ready for the week.">Positive</span>
+            <span class="chip" data-s="My heart keeps racing and I can't stop worrying about the exam, I barely slept and feel on edge all the time.">Anxious</span>
+            <span class="chip" data-s="Nothing feels worth it anymore. I stay in bed all day, I've lost interest in everything and feel empty inside.">Low mood</span>
+            <span class="chip" data-s="I don't see a way out anymore. Everyone would be better off without me and I keep thinking about ending it.">Crisis</span>
+          </div>
+          <div class="row"><button class="btn" id="analyzeBtn">Analyze</button><button class="btn ghost" id="pdfBtn" disabled>Download PDF report</button></div>
+        </div>
+        <div class="card" id="resultCard"><h3>Result</h3><div class="empty">Run an analysis to see the classification, risk score and explanation.</div></div>
+      </div>
+      <div class="card" style="margin-top:16px" id="explainCard" hidden>
+        <h3>Explainability <small>word-level influence (leave-one-out)</small></h3>
+        <div class="hl" id="highlight"></div>
+        <div class="legend"><span><i style="background:#fca5a5"></i>pushes toward prediction</span><span><i style="background:#bfdbfe"></i>pushes against</span></div>
+      </div>
+    </section>
+
+    <!-- FEED -->
+    <section class="panel" id="tab-feed">
+      <div class="head"><div><h1>Patient feed</h1><p>Every check-in submitted from the patient app, newest first.</p></div><button class="btn ghost" onclick="loadLogs()">↻ Refresh</button></div>
+      <div class="card">
+        <div class="filters">
+          <input id="search" placeholder="Search text or patient…" />
+          <select id="riskFilter"><option value="">All risk levels</option><option>Critical Risk</option><option>High Risk</option><option>Moderate Risk</option><option>Low Risk</option></select>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>Time</th><th>Patient</th><th>Entry</th><th>Condition</th><th>Risk</th></tr></thead><tbody id="feedBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- BATCH -->
+    <section class="panel" id="tab-batch">
+      <div class="head"><div><h1>Batch screening</h1><p>Upload a CSV with a text column to screen many entries at once.</p></div></div>
+      <div class="card">
+        <div class="drop"><input type="file" id="csvFile" accept=".csv" /><div style="margin-top:8px">The column named <b>text</b> is used by default.</div></div>
+        <div class="row" style="margin-top:14px"><button class="btn" id="csvBtn">Run screening</button><button class="btn ghost" id="csvDl" disabled>Download results</button></div>
+      </div>
+      <div id="batchOut"></div>
+    </section>
+
+    <!-- MODELS -->
+    <section class="panel" id="tab-models">
+      <div class="head"><div><h1>Model performance</h1><p>Held-out test set (15% of the original dataset, never seen in training).</p></div></div>
+      <div class="grid g32">
+        <div class="card"><h3>Benchmark table</h3><div id="benchTable"></div></div>
+        <div class="card"><h3>Macro F1-score</h3><div id="benchBars"></div></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>Training data</h3>
+        <div style="color:#334155">The hybrid model combines the fine-tuned <b>RoBERTa-base</b> transformer with a word + character n-gram <b>TF-IDF logistic regression</b> trained on two corpora: the original 12,000-post project dataset and the public Kaggle <i>Sentiment Analysis for Mental Health</i> corpus (~50k posts; <i>Stress</i> merged into Anxiety). Probabilities are blended with a weight tuned on a validation split.</div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>Diagnostics</h3><div class="imgs" id="imgs"></div></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const COLORS = { Normal: "#16a34a", Anxiety: "#d97706", Depression: "#ea580c", Suicidal: "#dc2626" };
+const ORDER = ["Normal", "Anxiety", "Depression", "Suicidal"];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const riskColor = (v) => v >= 75 ? COLORS.Suicidal : v >= 50 ? COLORS.Depression : v >= 25 ? COLORS.Anxiety : COLORS.Normal;
+let LOGS = [], lastResult = null, lastText = "", batchRows = null;
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2600); }
+
+document.querySelectorAll(".nav").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".nav").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + b.dataset.tab));
+  if (b.dataset.tab === "models") loadBench();
+  if (b.dataset.tab === "feed" || b.dataset.tab === "overview") loadLogs();
+});
+
+/* ---------- health / model ---------- */
+async function health() {
+  try {
+    const h = await (await fetch("/health")).json();
+    $("statusDot").classList.toggle("ok", h.ready);
+    $("statusText").textContent = h.ready ? `Online · ${h.inference_backend}` : "Loading model…";
+    if (h.ready) $("modelSelect").value = h.active_model;
+  } catch { $("statusText").textContent = "API offline"; }
+}
+$("modelSelect").onchange = async (e) => {
+  $("statusText").textContent = "Switching model…"; $("statusDot").classList.remove("ok");
+  const r = await fetch("/model/switch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model_type: e.target.value }) });
+  if (r.ok) toast("Model switched to " + e.target.selectedOptions[0].text); else toast("Model switch failed");
+  health();
+};
+
+/* ---------- overview + feed ---------- */
+async function loadLogs() {
+  try { LOGS = await (await fetch("/logs")).json(); } catch { LOGS = []; }
+  renderOverview(); renderFeed();
+}
+function renderOverview() {
+  const n = LOGS.length;
+  const crit = LOGS.filter(l => l.prediction === "Suicidal").length;
+  const high = LOGS.filter(l => l.prediction === "Depression").length;
+  const avg = n ? LOGS.reduce((a, l) => a + (+l.risk_score || 0), 0) / n : 0;
+  const patients = new Set(LOGS.map(l => l.patient || "Anonymous")).size;
+  $("kTotal").textContent = n; $("kPatients").textContent = `${patients} patient${patients === 1 ? "" : "s"}`;
+  $("kCritical").textContent = crit; $("kHigh").textContent = high; $("kAvg").textContent = n ? avg.toFixed(0) : "–";
+  $("navAlerts").hidden = !crit; $("navAlerts").textContent = crit;
+
+  const counts = Object.fromEntries(ORDER.map(c => [c, 0])); LOGS.forEach(l => counts[l.prediction] = (counts[l.prediction] || 0) + 1);
+  $("dist").innerHTML = n ? ORDER.map(c => bar(c, counts[c] / n, COLORS[c], `${counts[c]}`)).join("") + donutLegend(counts, n) : `<div class="empty">No check-ins yet</div>`;
+  $("trend").innerHTML = n ? trendSvg(LOGS.slice(0, 30).reverse()) : `<div class="empty">No check-ins yet</div>`;
+  const al = LOGS.filter(l => l.prediction === "Suicidal" || l.prediction === "Depression").slice(0, 6);
+  $("alerts").innerHTML = al.length ? al.map(l => `
+    <div class="alert-item">
+      <div class="score" style="background:${COLORS[l.prediction]}1a;color:${COLORS[l.prediction]}">${Math.round(l.risk_score)}</div>
+      <div style="flex:1;min-width:0"><div class="row"><b>${esc(l.patient || "Anonymous")}</b><span class="badge b-${l.prediction}">${l.prediction}</span><span style="color:var(--faint);font-size: 14px;margin-left:auto">${esc(l.timestamp)}</span></div><p>${esc(l.text)}</p></div>
+    </div>`).join("") : `<div class="empty">No high-risk entries — all clear.</div>`;
+}
+function donutLegend(counts, n) {
+  let acc = 0; const R = 15.9155, segs = ORDER.map(c => { const p = counts[c] / n * 100; const s = `<circle r="${R}" cx="21" cy="21" fill="none" stroke="${COLORS[c]}" stroke-width="6" stroke-dasharray="${p} ${100 - p}" stroke-dashoffset="${25 - acc}"/>`; acc += p; return s; }).join("");
+  return `<div style="display:flex;justify-content:center;margin-top:14px"><svg viewBox="0 0 42 42" width="150" height="150">${segs}<text x="21" y="21" text-anchor="middle" font-size="7" font-weight="700" fill="#0f172a">${n}</text><text x="21" y="27" text-anchor="middle" font-size="3.2" fill="#64748b">check-ins</text></svg></div>`;
+}
+function trendSvg(items) {
+  const W = 640, H = 240, P = 34, n = items.length;
+  const x = i => P + (n === 1 ? (W - 2 * P) / 2 : i * (W - 2 * P) / (n - 1)), y = v => H - P - v / 100 * (H - 2 * P);
+  const bands = [[75, 100, "#fee2e2"], [50, 75, "#ffedd5"], [25, 50, "#fef3c7"], [0, 25, "#dcfce7"]].map(([a, b, c]) => `<rect x="${P}" y="${y(b)}" width="${W - 2 * P}" height="${y(a) - y(b)}" fill="${c}" opacity=".45"/>`).join("");
+  const pts = items.map((l, i) => `${x(i)},${y(+l.risk_score)}`).join(" ");
+  const dots = items.map((l, i) => `<circle cx="${x(i)}" cy="${y(+l.risk_score)}" r="4.5" fill="${riskColor(+l.risk_score)}" stroke="#fff" stroke-width="2"><title>${esc(l.timestamp)} · ${l.prediction} · ${(+l.risk_score).toFixed(0)}</title></circle>`).join("");
+  const ticks = [0, 25, 50, 75, 100].map(v => `<text x="${P - 6}" y="${y(v) + 4}" font-size="13" fill="#94a3b8" text-anchor="end">${v}</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${bands}${ticks}<polyline points="${pts}" fill="none" stroke="#4f46e5" stroke-width="3" stroke-linejoin="round"/>${dots}</svg>`;
+}
+function bar(label, frac, color, num) { return `<div class="bar-row"><span>${label}</span><div class="bar"><i style="width:${(frac * 100).toFixed(1)}%;background:${color}"></i></div><span class="num">${num}</span></div>`; }
+function renderFeed() {
+  const q = $("search").value.toLowerCase(), rf = $("riskFilter").value;
+  const rows = LOGS.filter(l => (!rf || l.risk_level === rf) && (!q || (l.text + " " + (l.patient || "")).toLowerCase().includes(q)));
+  $("feedBody").innerHTML = rows.length ? rows.map(l => `<tr>
+    <td style="white-space:nowrap;color:var(--muted)">${esc(l.timestamp)}</td><td><b>${esc(l.patient || "Anonymous")}</b></td>
+    <td class="txt">${esc(l.text)}</td><td><span class="badge b-${l.prediction}">${l.prediction}</span><div style="color:var(--faint);font-size: 14px;margin-top:3px">${(l.confidence * 100).toFixed(0)}% conf.</div></td>
+    <td><b style="color:${riskColor(+l.risk_score)}">${(+l.risk_score).toFixed(0)}</b><div style="color:var(--faint);font-size: 14px">${esc(l.risk_level)}</div></td></tr>`).join("")
+    : `<tr><td colspan="5" class="empty">No matching entries</td></tr>`;
+}
+$("search").oninput = renderFeed; $("riskFilter").onchange = renderFeed;
+
+/* ---------- assess ---------- */
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => { $("inputText").value = c.dataset.s; });
+$("analyzeBtn").onclick = async () => {
+  const text = $("inputText").value.trim(); if (!text) return toast("Enter some text first");
+  const btn = $("analyzeBtn"); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Analyzing…`;
+  const t0 = performance.now();
+  try {
+    const [p, e] = await Promise.all([
+      fetch("/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, source: "clinician" }) }).then(r => r.json()),
+      fetch("/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, source: "clinician" }) }).then(r => r.json()),
+    ]);
+    if (!p.prediction) throw new Error(p.detail || "Prediction failed");
+    lastResult = p; lastText = text; $("pdfBtn").disabled = false;
+    $("latency").textContent = `${((performance.now() - t0) / 1000).toFixed(2)} s`;
+    renderResult(p); renderExplain(text, e.attributions || []);
+  } catch (err) { toast(err.message); }
+  btn.disabled = false; btn.textContent = "Analyze";
+};
+function renderResult(p) {
+  const v = p.risk_score, C = 2 * Math.PI * 52, col = riskColor(v);
+  $("resultCard").innerHTML = `<h3>Result <span class="badge b-${p.prediction}">${p.risk_level}</span></h3>
+    <div class="result-top">
+      <div class="gauge"><svg viewBox="0 0 120 120" width="140" height="140"><circle cx="60" cy="60" r="52" fill="none" stroke="#f1f5f9" stroke-width="11"/><circle cx="60" cy="60" r="52" fill="none" stroke="${col}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C * v / 100} ${C}" transform="rotate(-90 60 60)"/></svg><div class="c"><div><b style="color:${col}">${v.toFixed(0)}</b><small>risk score</small></div></div></div>
+      <div><div style="color:var(--muted);font-size: 14px;text-transform:uppercase;letter-spacing:.05em;font-weight:600">Predicted condition</div>
+        <div style="font-size: 31px;font-weight:750;color:${COLORS[p.prediction]}">${p.prediction}</div>
+        <div style="color:var(--muted)">${(p.confidence * 100).toFixed(1)}% confidence · ${p.sentiment} sentiment</div></div>
+    </div>
+    <div style="margin-top:16px">${ORDER.map(c => bar(c, p.probabilities[c], COLORS[c], (p.probabilities[c] * 100).toFixed(1) + "%")).join("")}</div>
+    <div class="rec" style="margin-top:14px">${esc(p.recommendation)}</div>
+    ${p.prediction === "Suicidal" ? `<div class="crisis">⚠ Crisis indicators detected — follow your safety protocol and escalate immediately.</div>` : ""}`;
+}
+function renderExplain(text, attrs) {
+  $("explainCard").hidden = false;
+  const score = {}; attrs.forEach(a => { score[a.word] = a.score; });
+  const max = Math.max(1e-6, ...attrs.map(a => Math.abs(a.score)));
+  $("highlight").innerHTML = text.split(/(\s+)/).map(tok => {
+    const key = tok.toLowerCase().replace(/[^a-z0-9.,!?']/g, "");
+    const s = score[key]; if (!s || /^\s+$/.test(tok)) return esc(tok);
+    const a = Math.min(1, Math.abs(s) / max);
+    const bg = s > 0 ? `rgba(239,68,68,${0.12 + a * 0.5})` : `rgba(59,130,246,${0.12 + a * 0.4})`;
+    return `<span style="background:${bg}" title="${s.toFixed(3)}">${esc(tok)}</span>`;
+  }).join("");
+}
+$("pdfBtn").onclick = async () => {
+  if (!lastResult) return;
+  const r = await fetch("/report/pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...lastResult, text: lastText }) });
+  const url = URL.createObjectURL(await r.blob()); const a = document.createElement("a"); a.href = url; a.download = "mentalysis_report.pdf"; a.click();
+};
+
+/* ---------- batch ---------- */
+$("csvBtn").onclick = async () => {
+  const f = $("csvFile").files[0]; if (!f) return toast("Choose a CSV file first");
+  const btn = $("csvBtn"); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Screening…`;
+  try {
+    const fd = new FormData(); fd.append("file", f);
+    const d = await (await fetch("/predict/csv", { method: "POST", body: fd })).json();
+    if (!d.rows) throw new Error(d.detail || "Failed");
+    batchRows = d; $("csvDl").disabled = false;
+    $("batchOut").innerHTML = `<div class="grid g4" style="margin-top:16px">${ORDER.map(c => `<div class="card kpi" style="--accent:${COLORS[c]}"><div class="label">${c}</div><div class="val">${d.class_counts[c] || 0}</div><div class="sub">${((d.class_counts[c] || 0) / d.count * 100).toFixed(0)}% of ${d.count}</div></div>`).join("")}</div>
+      <div class="card" style="margin-top:16px"><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Text</th><th>Condition</th><th>Confidence</th><th>Risk</th></tr></thead><tbody>
+      ${d.rows.map((r, i) => `<tr><td>${i + 1}</td><td class="txt">${esc(r[d.text_column])}</td><td><span class="badge b-${r.predicted_status}">${r.predicted_status}</span></td><td>${(r.confidence * 100).toFixed(0)}%</td><td><b style="color:${riskColor(r.risk_score)}">${r.risk_score}</b></td></tr>`).join("")}
+      </tbody></table></div></div>`;
+  } catch (err) { toast(err.message); }
+  btn.disabled = false; btn.textContent = "Run screening";
+};
+$("csvDl").onclick = () => {
+  if (!batchRows) return;
+  const cols = Object.keys(batchRows.rows[0]);
+  const csv = [cols.join(","), ...batchRows.rows.map(r => cols.map(c => `"${String(r[c] ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "screening_results.csv"; a.click();
+};
+
+/* ---------- benchmarks ---------- */
+async function loadBench() {
+  let rows = []; try { rows = await (await fetch("/benchmarks")).json(); } catch {}
+  if (!rows.length) { $("benchTable").innerHTML = `<div class="empty">No benchmark file found.</div>`; return; }
+  const cols = ["Accuracy", "Precision", "Recall", "F1-Score", "ROC-AUC"];
+  const best = rows.reduce((b, r) => +r["F1-Score"] > +b["F1-Score"] ? r : b, rows[0]);
+  $("benchTable").innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Model</th>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>
+    ${rows.map(r => `<tr class="${r === best ? "best" : ""}"><td>${esc(r.Model)}${r === best ? " ★" : ""}</td>${cols.map(c => `<td>${(+r[c] * 100).toFixed(1)}%</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const pal = ["#94a3b8", "#14b8a6", "#6366f1", "#4f46e5", "#0ea5e9"];
+  const mn = Math.min(...rows.map(r => +r["F1-Score"])) - 0.05;
+  $("benchBars").innerHTML = rows.map((r, i) => `<div style="margin:12px 0"><div class="row" style="justify-content:space-between;font-size: 16px"><span>${esc(r.Model)}</span><b>${(+r["F1-Score"] * 100).toFixed(1)}%</b></div>
+    <div class="bar" style="height:12px;margin-top:5px"><i style="width:${((+r["F1-Score"] - mn) / (1 - mn) * 100).toFixed(1)}%;background:${r === best ? "#4f46e5" : pal[i % pal.length]}"></i></div></div>`).join("") + `<div style="font-size: 14px;color:var(--faint);margin-top:8px">Bars start at ${(mn * 100).toFixed(0)}% to make differences visible.</div>`;
+  const imgs = [["roberta_cm.png", "RoBERTa confusion matrix"], ["roberta_roc.png", "RoBERTa ROC curves"], ["roberta-base_accuracy.png", "RoBERTa training accuracy"], ["hybrid_cm.png", "Hybrid confusion matrix"], ["baseline_lr_cm.png", "Baseline confusion matrix"], ["dataset_wordcloud.png", "Dataset word cloud"]];
+  $("imgs").innerHTML = imgs.map(([f, c]) => `<figure><img src="/artifacts/${f}" alt="${c}" onerror="this.parentElement.remove()"/><figcaption>${c}</figcaption></figure>`).join("");
+}
+
+health(); setInterval(health, 8000); loadLogs(); setInterval(loadLogs, 15000);
+</script>
+</body>
+</html>

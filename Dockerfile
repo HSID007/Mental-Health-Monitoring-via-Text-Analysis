@@ -28,13 +28,12 @@ COPY . .
 # Create outputs and models folders to prevent run-time file creation permission errors
 RUN mkdir -p outputs models dataset checkpoints
 
-# Expose ports: 8501 for Streamlit, 8000 for FastAPI
-EXPOSE 8501
+# Expose port 8000 for FastAPI (API + Clinician Dashboard)
 EXPOSE 8000
 
 # Set healthcheck for the container
 HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost:8501/_stcore/health || exit 1
+  CMD curl -f http://localhost:8000/health || exit 1
 
-# By default, run Streamlit dashboard. Can be overridden in docker run commands to launch FastAPI
-CMD ["streamlit", "run", "app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+# Run unified FastAPI server (Inference API + Clinician Console)
+CMD ["uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

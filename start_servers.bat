@@ -2,19 +2,21 @@
 echo Starting Mentalysis Platform Servers...
 echo =========================================
 
-echo 1. Starting FastAPI Model Backend (Port 8000)...
-start "FastAPI Backend" cmd /k "python -m uvicorn src.api:app --host 0.0.0.0 --port 8000 --reload"
+set USE_TF=0
+set USE_FLAX=0
+set TRANSFORMERS_NO_ADVISORY_WARNINGS=1
+set TOKENIZERS_PARALLELISM=true
+
+echo 1. Starting FastAPI Server (API + Clinician Dashboard on Port 8000)...
+start "FastAPI Backend & Clinician" cmd /k "set USE_TF=0&& set USE_FLAX=0&& python -m uvicorn src.api:app --host 0.0.0.0 --port 8000 --workers 1"
 
 echo 2. Starting React Patient Dashboard (Port 5173)...
 cd patient-dashboard
 start "Patient Dashboard" cmd /k "npm run dev"
 cd ..
 
-echo 3. Starting Streamlit Clinician Dashboard (Port 8501)...
-start "Clinician Dashboard" cmd /k "python -m streamlit run app.py"
-
 echo =========================================
 echo All servers have been launched in separate windows!
-echo - FastAPI is on http://localhost:8000
-echo - Patient Dashboard is on http://localhost:5173
-echo - Clinician Dashboard is on http://localhost:8501
+echo - Clinician Dashboard (FastAPI): http://localhost:8000/clinician
+echo - FastAPI Swagger Docs:          http://localhost:8000/docs
+echo - Patient Dashboard (React):     http://localhost:5173

@@ -1,222 +1,110 @@
-import React from 'react';
-import { 
-  LineChart, 
-  Line, 
-  ResponsiveContainer, 
-  Tooltip, 
-  XAxis 
-} from 'recharts';
-import { 
-  Smile, 
-  CheckCircle2, 
-  Play, 
-  Sparkles, 
-  BookOpen, 
-  Compass 
-} from 'lucide-react';
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ArrowRight } from 'lucide-react';
+import { CLASS_INFO, MOODS, SUGGESTIONS, fmtDate, overallScore, wellbeingOf } from '../lib';
 
-const mockTrendData = [
-  { day: 'Mon', score: 72 },
-  { day: 'Tue', score: 75 },
-  { day: 'Wed', score: 80 },
-  { day: 'Thu', score: 78 },
-  { day: 'Fri', score: 84 },
-  { day: 'Sat', score: 82 },
-  { day: 'Sun', score: 86 },
-];
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
 
-const Home = ({ setCurrentTab, userName = "Sarah", wellnessScore = 84 }) => {
-  // Calculate dynamic SVG circle stroke offset (circumference is 2 * PI * r = 2 * 3.14159 * 75 = 471)
-  const circumference = 471;
-  const strokeOffset = circumference - (circumference * wellnessScore) / 100;
-
-  const getWellnessCaption = (score) => {
-    if (score >= 80) return "Feeling Hopeful";
-    if (score >= 60) return "Steady & Calm";
-    return "Seeking Balance";
-  };
-
+function Ring({ value }) {
+  const C = 2 * Math.PI * 54;
   return (
-    <div className="flex flex-col gap-6" style={{ padding: '24px', boxSizing: 'border-box' }}>
-      
-      {/* Top Banner Greeting */}
-      <div className="flex justify-between items-center" style={{ display: 'flex', justifyBetween: 'space-between', alignItems: 'center' }}>
+    <div style={{ position: 'relative', width: 140, height: 140, flex: 'none' }}>
+      <svg viewBox="0 0 130 130" width="140" height="140">
+        <circle cx="65" cy="65" r="54" fill="none" stroke="rgba(255,255,255,.22)" strokeWidth="12" />
+        <circle cx="65" cy="65" r="54" fill="none" stroke="#fff" strokeWidth="12" strokeLinecap="round"
+          strokeDasharray={`${(C * (value ?? 0)) / 100} ${C}`} transform="rotate(-90 65 65)" style={{ transition: 'stroke-dasharray .8s' }} />
+      </svg>
+      <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
         <div>
-          <h1 style={{ fontSize: '28px', fontWeight: '700', margin: '0' }}>Good Morning, {userName}</h1>
-          <p style={{ color: '#888', margin: '4px 0 0 0' }}>Your mind is a sanctuary. Take it one breath at a time.</p>
+          <div style={{ fontSize: 39, fontWeight: 800, lineHeight: 1 }}>{value ?? '–'}</div>
+          <div style={{ fontSize: 14, opacity: 0.85 }}>wellbeing</div>
         </div>
-        <div className="gradient-bg-horizon text-[#2B2D42] py-2 px-5 rounded-full font-semibold text-sm flex items-center gap-2"
-          style={{
-            background: 'linear-gradient(135deg, #D0E8FF 0%, #E8E0F0 100%)',
-            color: '#2B2D42',
-            padding: '8px 16px',
-            borderRadius: '20px',
-            fontSize: '14px',
-            fontWeight: '600',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}
-        >
-          <Sparkles size={16} />
-          <span>Calm & Focused Today</span>
-        </div>
-      </div>
-
-      {/* Main Grid: Score Gauge and Weekly Sparkline */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
-        
-        {/* Wellness Score Circular Gauge */}
-        <div className="glass-card p-6 flex flex-col items-center justify-center text-center" style={{ padding: '24px', borderRadius: '24px', minHeight: '300px' }}>
-          <h3 style={{ margin: '0 0 20px 0', fontSize: '18px', fontWeight: '600' }}>Today's Wellness Score</h3>
-          <div style={{ position: 'relative', width: '180px', height: '180px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-            {/* SVG circle track */}
-            <svg width="180" height="180" viewBox="0 0 180 180" style={{ transform: 'rotate(-90deg)' }}>
-              <circle cx="90" cy="90" r="75" stroke="rgba(43,45,66,0.05)" strokeWidth="14" fill="transparent" />
-              <circle 
-                cx="90" 
-                cy="90" 
-                r="75" 
-                stroke="url(#wellnessGrad)" 
-                strokeWidth="14" 
-                fill="transparent" 
-                strokeDasharray={circumference} 
-                strokeDashoffset={strokeOffset} 
-                strokeLinecap="round" 
-                style={{ transition: 'stroke-dashoffset 0.5s ease' }}
-              />
-              <defs>
-                <linearGradient id="wellnessGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#D0E8FF" />
-                  <stop offset="100%" stopColor="#E8E0F0" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <div style={{ position: 'absolute', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <span style={{ fontSize: '36px', fontWeight: '700', color: 'inherit' }}>{wellnessScore}%</span>
-              <span style={{ fontSize: '12px', fontWeight: '500', color: '#6B7280', marginTop: '2px' }}>
-                {getWellnessCaption(wellnessScore)}
-              </span>
-            </div>
-          </div>
-          <p style={{ fontSize: '13px', color: '#6B7280', margin: '20px 0 0 0' }}>Your score updates in real time based on your entries and checks.</p>
-        </div>
-
-        {/* Weekly Trend Graph Card */}
-        <div className="glass-card p-6" style={{ padding: '24px', borderRadius: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <h3 style={{ margin: '0', fontSize: '18px', fontWeight: '600' }}>Weekly Mood Timeline</h3>
-            <span style={{ fontSize: '12px', color: '#888' }}>Last 7 Days</span>
-          </div>
-          <div style={{ width: '100%', height: '180px' }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={mockTrendData}>
-                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: '#888', fontSize: 11 }} />
-                <Tooltip 
-                  contentStyle={{ 
-                    borderRadius: '12px', 
-                    border: '1px solid rgba(43,45,66,0.1)', 
-                    background: '#FDFBF7', 
-                    color: '#2B2D42',
-                    fontSize: '12px'
-                  }} 
-                />
-                <Line 
-                  type="monotone" 
-                  dataKey="score" 
-                  stroke="url(#moodLineGrad)" 
-                  strokeWidth={4} 
-                  dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} 
-                  activeDot={{ r: 6 }} 
-                />
-                <defs>
-                  <linearGradient id="moodLineGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#818cf8" />
-                    <stop offset="100%" stopColor="#34d399" />
-                  </linearGradient>
-                </defs>
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '16px' }}>
-            <span style={{ fontSize: '12px', color: '#888' }}>Calculated Progress</span>
-            <span style={{ fontSize: '12px', color: '#10B981', fontWeight: '600' }}>Steady Improvement</span>
-          </div>
-        </div>
-
-      </div>
-
-      {/* Checklist and Recommendations */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
-        
-        {/* Daily Goals Checklist */}
-        <div className="glass-card p-6" style={{ padding: '24px', borderRadius: '24px' }}>
-          <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: '600' }}>Daily Self-Care Checkoff</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', borderBottom: '1px solid rgba(43,45,66,0.05)', paddingBottom: '10px' }}>
-              <CheckCircle2 size={18} style={{ color: '#10B981' }} fill="#d1fae5" />
-              <span style={{ fontSize: '14px', textDecoration: 'line-through', color: '#888' }}>Complete daily mood check-in</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', borderBottom: '1px solid rgba(43,45,66,0.05)', paddingBottom: '10px' }}>
-              <CheckCircle2 size={18} style={{ color: '#888' }} />
-              <span style={{ fontSize: '14px' }}>Write a 5-minute journal entry</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', borderBottom: '1px solid rgba(43,45,66,0.05)', paddingBottom: '10px' }}>
-              <CheckCircle2 size={18} style={{ color: '#888' }} />
-              <span style={{ fontSize: '14px' }}>Perform 3 minutes of Box Breathing</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <CheckCircle2 size={18} style={{ color: '#888' }} />
-              <span style={{ fontSize: '14px' }}>Drink 8 glasses of water</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Supportive Recommendations Card */}
-        <div className="glass-card p-6" style={{ padding: '24px', borderRadius: '24px' }}>
-          <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: '600' }}>Recommended for You</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            
-            {/* Card Item 1 */}
-            <div style={{ display: 'flex', gap: '16px', background: 'rgba(208, 232, 255, 0.25)', padding: '12px', borderRadius: '16px', alignItems: 'center' }}>
-              <div className="gradient-bg-horizon p-2.5 rounded-xl" style={{ borderRadius: '12px', width: '38px', height: '38px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                <Compass size={18} style={{ color: '#2B2D42' }} />
-              </div>
-              <div style={{ flex: '1' }}>
-                <h4 style={{ margin: '0', fontSize: '14px', fontWeight: '600' }}>Mindfulness Breathing</h4>
-                <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#6B7280' }}>Calm your central nervous system</p>
-              </div>
-              <button 
-                onClick={() => setCurrentTab('activities')}
-                style={{ border: 'none', background: 'white', borderRadius: '50%', width: '30px', height: '30px', display: 'flex', justifyContent: 'center', alignItems: 'center', cursor: 'pointer' }}
-              >
-                <Play size={12} fill="#2B2D42" />
-              </button>
-            </div>
-
-            {/* Card Item 2 */}
-            <div style={{ display: 'flex', gap: '16px', background: 'rgba(232, 224, 240, 0.3)', padding: '12px', borderRadius: '16px', alignItems: 'center' }}>
-              <div className="gradient-bg-primary p-2.5 rounded-xl" style={{ borderRadius: '12px', width: '38px', height: '38px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                <BookOpen size={18} style={{ color: '#2B2D42' }} />
-              </div>
-              <div style={{ flex: '1' }}>
-                <h4 style={{ margin: '0', fontSize: '14px', fontWeight: '600' }}>Expressive Journaling</h4>
-                <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#6B7280' }}>Write down three things you are grateful for</p>
-              </div>
-              <button 
-                onClick={() => setCurrentTab('journal')}
-                style={{ border: 'none', background: 'white', borderRadius: '50%', width: '30px', height: '30px', display: 'flex', justifyContent: 'center', alignItems: 'center', cursor: 'pointer' }}
-              >
-                <Play size={12} fill="#2B2D42" />
-              </button>
-            </div>
-
-          </div>
-        </div>
-
       </div>
     </div>
   );
-};
+}
 
-export default Home;
+export default function Home({ state, go }) {
+  const { name, entries } = state;
+  const score = overallScore(entries);
+  const latest = entries[0];
+  const today = latest && new Date(latest.date).toDateString() === new Date().toDateString();
+  const chart = [...entries].slice(0, 10).reverse().map((e) => ({ day: fmtDate(e.date, { weekday: 'short' }), score: wellbeingOf(e) }));
+  const avgSleep = entries.length ? (entries.slice(0, 7).reduce((a, e) => a + e.sleep, 0) / Math.min(7, entries.length)).toFixed(1) : '–';
+  const streak = (() => {
+    let n = 0;
+    const days = new Set(entries.map((e) => new Date(e.date).toDateString()));
+    const d = new Date();
+    if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+    while (days.has(d.toDateString())) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  })();
+  const cls = latest?.result?.prediction || 'Normal';
+
+  return (
+    <>
+      <div className="hero">
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <h1>{greeting()}, {name} 👋</h1>
+          <p>{today ? 'Thanks for checking in today. Here is how your week is looking.' : "How are you feeling today? A two-minute check-in helps you notice patterns."}</p>
+          <button className="btn" onClick={() => go('checkin')}>
+            {today ? 'Add another check-in' : "Start today's check-in"} <ArrowRight size={17} />
+          </button>
+        </div>
+        <Ring value={score} />
+      </div>
+
+      <div className="grid g3" style={{ marginTop: 18 }}>
+        <div className="card stat"><div className="stat-icon" style={{ background: '#eef0ff' }}>🔥</div><div><b>{streak} day{streak === 1 ? '' : 's'}</b><span>check-in streak</span></div></div>
+        <div className="card stat"><div className="stat-icon" style={{ background: '#e0f2fe' }}>🌙</div><div><b>{avgSleep} h</b><span>average sleep (7 entries)</span></div></div>
+        <div className="card stat"><div className="stat-icon" style={{ background: '#dcfce7' }}>🌬️</div><div><b>{state.breaths || 0}</b><span>breathing sessions</span></div></div>
+      </div>
+
+      <div className="grid g-main" style={{ marginTop: 18 }}>
+        <div className="card">
+          <div className="card-title">Wellbeing this week <small>higher is better</small></div>
+          {chart.length ? (
+            <ResponsiveContainer width="100%" height={230}>
+              <AreaChart data={chart} margin={{ left: -20, right: 6, top: 6 }}>
+                <defs>
+                  <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#6366f1" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={14} stroke="var(--faint)" />
+                <YAxis domain={[0, 100]} tickLine={false} axisLine={false} fontSize={14} stroke="var(--faint)" />
+                <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)' }} />
+                <Area type="monotone" dataKey="score" name="Wellbeing" stroke="#6366f1" strokeWidth={3} fill="url(#g1)" dot={{ r: 4, fill: '#6366f1' }} />
+              </AreaChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="empty">Your chart appears after your first check-in.</div>
+          )}
+        </div>
+
+        <div className="card">
+          <div className="card-title">Latest insight</div>
+          {latest ? (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                <span style={{ fontSize: 32 }}>{MOODS.find((m) => m.id === latest.mood)?.emoji}</span>
+                <span className="tag" style={{ background: CLASS_INFO[cls].soft, color: CLASS_INFO[cls].color }}>{CLASS_INFO[cls].label}</span>
+                <span className="muted" style={{ marginLeft: 'auto', fontSize: 14 }}>{fmtDate(latest.date)}</span>
+              </div>
+              <p className="muted" style={{ margin: '0 0 14px', fontSize: 16, lineHeight: 1.55 }}>"{latest.text.length > 140 ? latest.text.slice(0, 140) + '…' : latest.text}"</p>
+              <div className="suggest">
+                <div className="ic">{SUGGESTIONS[cls][0].icon}</div>
+                <div><b>{SUGGESTIONS[cls][0].title}</b><p>{SUGGESTIONS[cls][0].text}</p></div>
+              </div>
+            </>
+          ) : (
+            <div className="empty">No entries yet.</div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
